@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Vehicles{% endblock %}
+{% block page_title %}Vehicle Inventory{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div>
+        <div class="section-title">Inventory</div>
+        <div class="text-muted-custom mt-1">{{ vehicles|length }} vehicles found</div>
+    </div>
+    <a href="{{ url_for('add_vehicle') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-2"></i>Add Vehicle
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body py-3">
+        <form method="GET" class="d-flex gap-3 flex-wrap">
+            <div class="input-group" style="min-width:220px; flex:1">
+                <span class="input-group-text" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.07);border-right:none;color:var(--text-muted)">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" name="search" class="form-control" placeholder="Search make, model, VIN..." value="{{ search }}">
+            </div>
+            <select name="status" class="form-select" style="max-width:160px">
+                <option value="">All Status</option>
+                <option value="available" {% if status_filter=='available' %}selected{% endif %}>Available</option>
+                <option value="sold" {% if status_filter=='sold' %}selected{% endif %}>Sold</option>
+                <option value="reserved" {% if status_filter=='reserved' %}selected{% endif %}>Reserved</option>
+            </select>
+            <select name="fuel" class="form-select" style="max-width:160px">
+                <option value="">All Fuel Types</option>
+                <option value="Petrol" {% if fuel_filter=='Petrol' %}selected{% endif %}>Petrol</option>
+                <option value="Diesel" {% if fuel_filter=='Diesel' %}selected{% endif %}>Diesel</option>
+                <option value="Electric" {% if fuel_filter=='Electric' %}selected{% endif %}>Electric</option>
+                <option value="Hybrid" {% if fuel_filter=='Hybrid' %}selected{% endif %}>Hybrid</option>
+            </select>
+            <button type="submit" class="btn btn-primary px-4">Filter</button>
+            {% if search or status_filter or fuel_filter %}
+            <a href="{{ url_for('vehicles') }}" class="btn btn-outline-secondary"><i class="bi bi-x-lg"></i></a>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- Vehicle Cards Grid -->
+{% if vehicles %}
+<div class="row g-3">
+    {% for v in vehicles %}
+    <div class="col-xl-3 col-lg-4 col-md-6">
+        <div class="card h-100" style="transition:transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 30px rgba(0,0,0,0.4)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+            <!-- Car image placeholder -->
+            <div style="height:140px;background:linear-gradient(135deg,#1e293b,#0f172a);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;">
+                <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 70%, rgba(245,158,11,0.1),transparent 60%)"></div>
+                <div style="font-size:64px;filter:drop-shadow(0 8px 15px rgba(0,0,0,0.5))">🚗</div>
+                <div style="position:absolute;top:12px;right:12px;">
+                    <span class="badge-custom badge-{{ v.status }}">{{ v.status }}</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;color:white;margin-bottom:2px">
+                    {{ v.year }} {{ v.make }} {{ v.model }}
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px">
+                    {{ v.color or 'N/A' }} • {{ v.fuel_type }} • {{ v.transmission }}
+                </div>
+                <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:20px;color:#f59e0b;margin-bottom:12px">
+                    ${{ "{:,.0f}".format(v.price) }}
+                </div>
+                {% if v.vin %}
+                <div style="font-size:11px;color:var(--text-muted);font-family:monospace;background:rgba(255,255,255,0.04);padding:4px 8px;border-radius:4px;margin-bottom:12px">
+                    VIN: {{ v.vin }}
+                </div>
+                {% endif %}
+                <div class="d-flex gap-1">
+                    <a href="{{ url_for('edit_vehicle', vid=v.id) }}" class="btn btn-warning btn-sm flex-fill">
+                        <i class="bi bi-pencil me-1"></i>Edit
+                    </a>
+                    {% if v.status == 'available' %}
+                    <a href="{{ url_for('new_sale') }}" class="btn btn-primary btn-sm flex-fill">
+                        <i class="bi bi-bag-plus me-1"></i>Sell
+                    </a>
+                    {% endif %}
+                    {% if session.role == 'admin' %}
+                    <form method="POST" action="{{ url_for('delete_vehicle', vid=v.id) }}" onsubmit="return confirm('Remove this vehicle?')">
+                        <button class="btn btn-danger btn-sm" title="Delete"><i class="bi bi-trash"></i></button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty-state card-body">
+    <i class="bi bi-car-front d-block" style="font-size:48px"></i>
+    <p class="mt-2">No vehicles found</p>
+    <a href="{{ url_for('add_vehicle') }}" class="btn btn-primary btn-sm mt-2">Add Vehicle</a>
+</div></div>
+{% endif %}
+{% endblock %}

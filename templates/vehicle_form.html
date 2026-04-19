@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Vehicle{% endblock %}
+{% block page_title %}{{ action }} Vehicle{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-car-front me-2"></i>{{ action }} Vehicle to Inventory
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Make *</label>
+                            <input type="text" name="make" class="form-control" required
+                                   value="{{ vehicle.make if vehicle else '' }}" placeholder="e.g. Toyota">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Model *</label>
+                            <input type="text" name="model" class="form-control" required
+                                   value="{{ vehicle.model if vehicle else '' }}" placeholder="e.g. Camry">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Year *</label>
+                            <input type="number" name="year" class="form-control" required min="2000" max="2030"
+                                   value="{{ vehicle.year if vehicle else 2024 }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Color</label>
+                            <input type="text" name="color" class="form-control"
+                                   value="{{ vehicle.color if vehicle else '' }}" placeholder="e.g. Pearl White">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">VIN</label>
+                            <input type="text" name="vin" class="form-control"
+                                   value="{{ vehicle.vin if vehicle else '' }}" placeholder="Vehicle Identification Number">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Price (USD) *</label>
+                            <div class="input-group">
+                                <span class="input-group-text" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.07);border-right:none;color:var(--text-muted)">$</span>
+                                <input type="number" name="price" class="form-control" required step="0.01" min="0"
+                                       value="{{ vehicle.price if vehicle else '' }}" placeholder="0.00">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Mileage (km)</label>
+                            <input type="number" name="mileage" class="form-control" min="0"
+                                   value="{{ vehicle.mileage if vehicle else 0 }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Fuel Type</label>
+                            <select name="fuel_type" class="form-select">
+                                {% for fuel in ['Petrol', 'Diesel', 'Electric', 'Hybrid', 'LPG'] %}
+                                <option value="{{ fuel }}" {% if vehicle and vehicle.fuel_type == fuel %}selected{% endif %}>{{ fuel }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Transmission</label>
+                            <select name="transmission" class="form-select">
+                                <option value="Automatic" {% if vehicle and vehicle.transmission == 'Automatic' %}selected{% endif %}>Automatic</option>
+                                <option value="Manual" {% if vehicle and vehicle.transmission == 'Manual' %}selected{% endif %}>Manual</option>
+                                <option value="CVT" {% if vehicle and vehicle.transmission == 'CVT' %}selected{% endif %}>CVT</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Status</label>
+                            <select name="status" class="form-select">
+                                <option value="available" {% if not vehicle or vehicle.status == 'available' %}selected{% endif %}>Available</option>
+                                <option value="reserved" {% if vehicle and vehicle.status == 'reserved' %}selected{% endif %}>Reserved</option>
+                                <option value="sold" {% if vehicle and vehicle.status == 'sold' %}selected{% endif %}>Sold</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Description</label>
+                            <textarea name="description" class="form-control" rows="3"
+                                      placeholder="Additional features, condition notes, etc.">{{ vehicle.description if vehicle else '' }}</textarea>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-3 mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i>{{ action }} Vehicle
+                        </button>
+                        <a href="{{ url_for('vehicles') }}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

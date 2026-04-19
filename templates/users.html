@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% block title %}User Management{% endblock %}
+{% block page_title %}User Management{% endblock %}
+
+{% block extra_css %}
+<style>
+.btn-logout {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #ef4444;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.2s;
+    white-space: nowrap;
+    padding: 4px 10px;
+    cursor: pointer;
+}
+.btn-logout:hover {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: rgba(239, 68, 68, 0.6);
+    color: #f87171;
+    transform: translateY(-1px);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div>
+        <div class="section-title">System Users</div>
+        <div class="text-muted-custom mt-1">{{ users|length }} users registered</div>
+    </div>
+    <a href="{{ url_for('add_user') }}" class="btn btn-primary">
+        <i class="bi bi-person-plus me-2"></i>Add User
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>User</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Role</th>
+                    <th>Last Login</th>
+                    <th>Joined</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td style="color:var(--text-muted)">{{ u.id }}</td>
+
+                    <td>
+                        <div style="display:flex;align-items:center;gap:10px">
+                            <div style="width:36px;height:36px;background:{% if u.role=='admin' %}linear-gradient(135deg,#f59e0b,#d97706){% else %}linear-gradient(135deg,#334155,#1e293b){% endif %};border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Syne';font-weight:700;font-size:13px;color:{% if u.role=='admin' %}#0f172a{% else %}#94a3b8{% endif %};flex-shrink:0;border:2px solid {% if u.id == session.user_id %}rgba(245,158,11,0.6){% else %}transparent{% endif %}">
+                                {{ u.full_name[0]|upper }}
+                            </div>
+                            <div>
+                                <div style="font-weight:500;color:white">{{ u.full_name }}</div>
+                                {% if u.id == session.user_id %}
+                                <div style="font-size:10px;color:#f59e0b;font-weight:700;text-transform:uppercase;letter-spacing:0.06em">You</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+
+                    <td style="font-family:monospace;color:var(--text-muted);font-size:13px">{{ u.username }}</td>
+                    <td style="color:var(--text-muted);font-size:13px">{{ u.email or '—' }}</td>
+                    <td style="color:var(--text-muted);font-size:13px">{{ u.phone or '—' }}</td>
+                    <td><span class="badge-custom badge-{{ u.role }}">{{ u.role }}</span></td>
+
+                    <td style="font-size:12px;color:var(--text-muted)">
+                        {% if u.last_login %}
+                            <i class="bi bi-clock me-1" style="color:#10b981"></i>
+                            {{ u.last_login[:16].replace('T',' ') if 'T' in u.last_login else u.last_login[:16] }}
+                        {% else %}
+                            <span style="color:rgba(148,163,184,0.35)">Never logged in</span>
+                        {% endif %}
+                    </td>
+
+                    <td style="color:var(--text-muted);font-size:12px">{{ u.created_at[:10] if u.created_at else '—' }}</td>
+
+                    <td>
+                        {% if u.id != session.user_id %}
+                        <div class="d-flex gap-1 flex-wrap">
+                            <form method="POST" action="{{ url_for('force_logout_user', uid=u.id) }}"
+                                  onsubmit="return confirm('Force logout {{ u.full_name }}?\n\nThey will be kicked out on their next page action.')">
+                                <button type="submit" class="btn-logout" title="Force this user to log out">
+                                    <i class="bi bi-box-arrow-right me-1"></i>Logout
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ url_for('delete_user', uid=u.id) }}"
+                                  onsubmit="return confirm('Permanently delete user {{ u.username }}?\nThis cannot be undone.')">
+                                <button type="submit" class="btn btn-danger btn-sm" title="Delete user permanently">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                        {% else %}
+                        <span style="font-size:12px;color:var(--text-muted);font-style:italic">
+                            <i class="bi bi-person-check me-1" style="color:#f59e0b"></i>Active session
+                        </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div style="margin-top:14px;display:flex;gap:20px;font-size:12px;color:var(--text-muted)">
+    <span><i class="bi bi-box-arrow-right me-1" style="color:#ef4444"></i><b style="color:var(--text)">Logout</b> — kicks user out on their next page load</span>
+    <span><i class="bi bi-trash me-1" style="color:#ef4444"></i><b style="color:var(--text)">Delete</b> — permanently removes the account</span>
+</div>
+{% endblock %}

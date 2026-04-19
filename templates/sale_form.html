@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% block title %}New Sale{% endblock %}
+{% block page_title %}Record New Sale{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="row g-4">
+            <!-- Sale Form -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-bag-plus me-2"></i>Sale Details
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" id="saleForm">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Customer *</label>
+                                    <select name="customer_id" class="form-select" required>
+                                        <option value="">Select customer...</option>
+                                        {% for c in customers %}
+                                        <option value="{{ c.id }}">{{ c.name }} — {{ c.phone }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Vehicle *</label>
+                                    <select name="vehicle_id" class="form-select" required id="vehicleSelect">
+                                        <option value="">Select vehicle...</option>
+                                        {% for v in vehicles %}
+                                        <option value="{{ v.id }}" data-price="{{ v.price }}">
+                                            {{ v.year }} {{ v.make }} {{ v.model }} — ${{ "{:,.0f}".format(v.price) }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Sale Price (USD) *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.07);border-right:none;color:var(--text-muted)">$</span>
+                                        <input type="number" name="sale_price" id="salePrice" class="form-control" required step="0.01" min="0" placeholder="0.00">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Discount (USD)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.07);border-right:none;color:var(--text-muted)">$</span>
+                                        <input type="number" name="discount" id="discount" class="form-control" step="0.01" min="0" value="0">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Tax Rate (%)</label>
+                                    <div class="input-group">
+                                        <input type="number" name="tax_rate" id="taxRate" class="form-control" step="0.01" min="0" max="1" value="0.15">
+                                        <span class="input-group-text" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.07);border-left:none;color:var(--text-muted)">dec</span>
+                                    </div>
+                                    <small style="color:var(--text-muted);font-size:11px">e.g. 0.15 = 15%</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Payment Method</label>
+                                    <select name="payment_method" class="form-select">
+                                        <option value="cash">Cash</option>
+                                        <option value="bank_transfer">Bank Transfer</option>
+                                        <option value="credit_card">Credit Card</option>
+                                        <option value="financing">Financing</option>
+                                        <option value="cheque">Cheque</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Payment Status</label>
+                                    <select name="payment_status" class="form-select">
+                                        <option value="pending">Pending</option>
+                                        <option value="partial">Partial</option>
+                                        <option value="paid">Paid (Full)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Sale Date</label>
+                                    <input type="date" name="sale_date" class="form-control" value="{{ now[:10] if now else '' }}">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Notes</label>
+                                    <textarea name="notes" class="form-control" rows="2" placeholder="Optional notes..."></textarea>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-3 mt-4">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-circle me-1"></i>Record Sale & Generate Invoice
+                                </button>
+                                <a href="{{ url_for('sales') }}" class="btn btn-outline-secondary">Cancel</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Price Calculator -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-calculator me-2"></i>Price Summary
+                    </div>
+                    <div class="card-body">
+                        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+                            <span style="color:var(--text-muted);font-size:14px">Base Price</span>
+                            <span id="calcBase" style="font-weight:500">$0.00</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+                            <span style="color:var(--text-muted);font-size:14px">Discount</span>
+                            <span id="calcDiscount" style="color:#ef4444">-$0.00</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+                            <span style="color:var(--text-muted);font-size:14px">Subtotal</span>
+                            <span id="calcSubtotal">$0.00</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+                            <span style="color:var(--text-muted);font-size:14px">Tax</span>
+                            <span id="calcTax" style="color:#94a3b8">$0.00</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;padding:14px 0;margin-top:4px">
+                            <span style="font-family:'Syne';font-weight:700;font-size:15px;color:white">TOTAL</span>
+                            <span id="calcTotal" style="font-family:'Syne';font-weight:800;font-size:20px;color:#f59e0b">$0.00</span>
+                        </div>
+
+                        <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:10px;padding:12px;margin-top:8px;font-size:13px;color:#10b981">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Invoice PDF will be generated automatically after saving.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function fmt(n) { return '$' + parseFloat(n || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+function updateCalc() {
+    const base = parseFloat(document.getElementById('salePrice').value) || 0;
+    const disc = parseFloat(document.getElementById('discount').value) || 0;
+    const tax = parseFloat(document.getElementById('taxRate').value) || 0;
+    const subtotal = base - disc;
+    const taxAmt = subtotal * tax;
+    const total = subtotal + taxAmt;
+
+    document.getElementById('calcBase').textContent = fmt(base);
+    document.getElementById('calcDiscount').textContent = '-' + fmt(disc);
+    document.getElementById('calcSubtotal').textContent = fmt(subtotal);
+    document.getElementById('calcTax').textContent = fmt(taxAmt);
+    document.getElementById('calcTotal').textContent = fmt(total);
+}
+
+// Auto-fill price from vehicle selection
+document.getElementById('vehicleSelect').addEventListener('change', function() {
+    const opt = this.selectedOptions[0];
+    if (opt && opt.dataset.price) {
+        document.getElementById('salePrice').value = opt.dataset.price;
+        updateCalc();
+    }
+});
+
+['salePrice', 'discount', 'taxRate'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateCalc);
+});
+
+// Set today's date
+const today = new Date().toISOString().split('T')[0];
+document.querySelector('[name="sale_date"]').value = today;
+</script>
+{% endblock %}

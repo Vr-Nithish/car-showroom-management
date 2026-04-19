@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block page_title %}Customer Profile{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Profile Card -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body text-center p-4">
+                <div style="width:80px;height:80px;background:linear-gradient(135deg,#f59e0b,#06b6d4);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Syne';font-weight:800;font-size:32px;color:#0f172a;margin:0 auto 16px;">
+                    {{ customer.name[0]|upper }}
+                </div>
+                <h4 style="font-family:'Syne';font-weight:700;color:white">{{ customer.name }}</h4>
+                <div style="color:var(--text-muted);font-size:13px;margin-top:4px">Customer #{{ customer.id }}</div>
+
+                <div style="margin-top:24px;text-align:left">
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
+                        <i class="bi bi-telephone" style="color:var(--accent);width:16px"></i>
+                        <span style="font-size:14px">{{ customer.phone }}</span>
+                    </div>
+                    {% if customer.email %}
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
+                        <i class="bi bi-envelope" style="color:var(--accent);width:16px"></i>
+                        <span style="font-size:14px">{{ customer.email }}</span>
+                    </div>
+                    {% endif %}
+                    {% if customer.address %}
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
+                        <i class="bi bi-geo-alt" style="color:var(--accent);width:16px"></i>
+                        <span style="font-size:14px">{{ customer.address }}</span>
+                    </div>
+                    {% endif %}
+                    {% if customer.id_number %}
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px 0">
+                        <i class="bi bi-credit-card-2-front" style="color:var(--accent);width:16px"></i>
+                        <span style="font-size:14px">{{ customer.id_number }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if customer.notes %}
+                <div style="background:rgba(255,255,255,0.04);border-radius:10px;padding:12px;margin-top:16px;text-align:left;font-size:13px;color:var(--text-muted)">
+                    <i class="bi bi-sticky me-1" style="color:var(--accent)"></i>{{ customer.notes }}
+                </div>
+                {% endif %}
+
+                <div class="d-flex gap-2 mt-4">
+                    <a href="{{ url_for('edit_customer', cid=customer.id) }}" class="btn btn-warning btn-sm flex-fill">
+                        <i class="bi bi-pencil me-1"></i>Edit
+                    </a>
+                    <a href="{{ url_for('add_booking') }}" class="btn btn-primary btn-sm flex-fill">
+                        <i class="bi bi-calendar-plus me-1"></i>Book
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="col-lg-8">
+        <!-- Purchase History -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-bag-check me-2"></i>Purchase History
+            </div>
+            <div class="card-body p-0">
+                {% if purchase_history %}
+                <table class="table mb-0">
+                    <thead><tr><th>Invoice</th><th>Vehicle</th><th>Price</th><th>Date</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for p in purchase_history %}
+                        <tr>
+                            <td><a href="{{ url_for('invoice', sale_id=p.id) }}" class="text-warning">#{{ '%04d'|format(p.id) }}</a></td>
+                            <td>{{ p.year }} {{ p.make }} {{ p.model }}</td>
+                            <td>${{ "%.0f"|format(p.sale_price) }}</td>
+                            <td style="font-size:12px;color:var(--text-muted)">{{ p.sale_date }}</td>
+                            <td><span class="badge-custom badge-{{ p.payment_status }}">{{ p.payment_status }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state"><i class="bi bi-bag d-block"></i>No purchases yet</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Bookings -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-calendar-check me-2"></i>Bookings
+            </div>
+            <div class="card-body p-0">
+                {% if bookings %}
+                <table class="table mb-0">
+                    <thead><tr><th>Type</th><th>Vehicle</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for b in bookings %}
+                        <tr>
+                            <td>{{ b.booking_type.replace('_',' ').title() }}</td>
+                            <td>{{ b.make }} {{ b.model }}</td>
+                            <td style="font-size:12px;color:var(--text-muted)">{{ b.booking_date }}</td>
+                            <td style="font-size:12px;color:var(--text-muted)">{{ b.booking_time }}</td>
+                            <td><span class="badge-custom badge-{{ b.status }}">{{ b.status }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state"><i class="bi bi-calendar d-block"></i>No bookings</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

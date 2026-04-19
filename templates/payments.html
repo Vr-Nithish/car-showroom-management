@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Payments{% endblock %}
+{% block page_title %}Payments{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div>
+        <div class="section-title">Payment Records</div>
+        <div class="text-muted-custom mt-1">{{ payments|length }} transactions</div>
+    </div>
+    <a href="{{ url_for('add_payment') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-2"></i>Record Payment
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        {% if payments %}
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Invoice</th>
+                    <th>Customer</th>
+                    <th>Vehicle</th>
+                    <th>Amount Paid</th>
+                    <th>Method</th>
+                    <th>Reference</th>
+                    <th>Date</th>
+                    <th>Recorded By</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in payments %}
+                <tr>
+                    <td style="color:var(--text-muted)">{{ p.id }}</td>
+                    <td><a href="{{ url_for('invoice', sale_id=p.sale_id) }}" class="text-warning">#{{ '%04d'|format(p.sale_id) }}</a></td>
+                    <td>{{ p.customer_name }}</td>
+                    <td style="color:var(--text-muted)">{{ p.make }} {{ p.model }}</td>
+                    <td style="color:#10b981;font-weight:600">${{ "{:,.2f}".format(p.amount) }}</td>
+                    <td style="text-transform:capitalize;color:var(--text-muted);font-size:12px">{{ p.payment_method.replace('_',' ') }}</td>
+                    <td style="font-family:monospace;font-size:12px;color:var(--text-muted)">{{ p.reference or '—' }}</td>
+                    <td style="font-size:12px;color:var(--text-muted)">{{ p.payment_date }}</td>
+                    <td style="font-size:12px;color:var(--text-muted)">{{ p.recorded_by_name or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-credit-card d-block"></i>
+            <p>No payment records yet</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

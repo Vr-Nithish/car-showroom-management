@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Sales{% endblock %}
+{% block page_title %}Sales Management{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div>
+        <div class="section-title">Sales Records</div>
+        <div class="text-muted-custom mt-1">{{ sales|length }} total transactions</div>
+    </div>
+    <a href="{{ url_for('new_sale') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-2"></i>New Sale
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        {% if sales %}
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Invoice</th>
+                    <th>Customer</th>
+                    <th>Vehicle</th>
+                    <th>Sale Price</th>
+                    <th>Final Amount</th>
+                    <th>Payment</th>
+                    <th>Method</th>
+                    <th>Date</th>
+                    <th>Staff</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in sales %}
+                {% set final = (s.sale_price - (s.discount or 0)) * (1 + (s.tax_rate or 0.15)) %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('invoice', sale_id=s.id) }}" class="text-warning" style="font-family:'Syne';font-weight:700">
+                            #{{ '%04d'|format(s.id) }}
+                        </a>
+                    </td>
+                    <td style="font-weight:500">{{ s.customer_name }}</td>
+                    <td style="color:var(--text-muted)">{{ s.year }} {{ s.make }} {{ s.model }}</td>
+                    <td>${{ "{:,.0f}".format(s.sale_price) }}</td>
+                    <td style="color:#10b981;font-weight:600">${{ "{:,.0f}".format(final) }}</td>
+                    <td><span class="badge-custom badge-{{ s.payment_status }}">{{ s.payment_status }}</span></td>
+                    <td style="color:var(--text-muted);font-size:12px;text-transform:capitalize">{{ s.payment_method }}</td>
+                    <td style="color:var(--text-muted);font-size:12px">{{ s.sale_date }}</td>
+                    <td style="color:var(--text-muted);font-size:12px">{{ s.staff_name or '—' }}</td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a href="{{ url_for('invoice', sale_id=s.id) }}" class="btn btn-info btn-sm" title="Invoice">
+                                <i class="bi bi-receipt"></i>
+                            </a>
+                            <a href="{{ url_for('invoice_pdf', sale_id=s.id) }}" class="btn btn-danger btn-sm" title="Download PDF">
+                                <i class="bi bi-file-pdf"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-bag-x d-block"></i>
+            <p>No sales recorded yet</p>
+            <a href="{{ url_for('new_sale') }}" class="btn btn-primary btn-sm mt-2">Record First Sale</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

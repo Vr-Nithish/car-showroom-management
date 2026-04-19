@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- Summary KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:rgba(245,158,11,0.12);color:#f59e0b"><i class="bi bi-currency-dollar"></i></div>
+            <div class="stat-value" style="font-size:22px">${{ "%.0f"|format(total_revenue) }}</div>
+            <div class="stat-label">Total Revenue (Paid)</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:rgba(139,92,246,0.12);color:#8b5cf6"><i class="bi bi-bag-check"></i></div>
+            <div class="stat-value">{{ total_sales_count }}</div>
+            <div class="stat-label">Total Sales</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:rgba(16,185,129,0.12);color:#10b981"><i class="bi bi-calculator"></i></div>
+            <div class="stat-value" style="font-size:22px">${{ "%.0f"|format(total_revenue / total_sales_count if total_sales_count else 0) }}</div>
+            <div class="stat-label">Avg. Sale Value</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:rgba(6,182,212,0.12);color:#06b6d4"><i class="bi bi-people"></i></div>
+            <div class="stat-value">{{ top_customers|length }}</div>
+            <div class="stat-label">Active Customers</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header">Monthly Sales Revenue</div>
+            <div class="card-body"><canvas id="monthlyChart" height="120"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">Payment Status</div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                <canvas id="paymentChart" style="max-height:200px"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tables Row -->
+<div class="row g-3 mb-4">
+    <!-- Top Vehicles -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-trophy me-2" style="color:#f59e0b"></i>Top Selling Vehicles</div>
+            <div class="card-body p-0">
+                {% if top_vehicles %}
+                <table class="table mb-0">
+                    <thead><tr><th>Vehicle</th><th>Units Sold</th><th>Revenue</th></tr></thead>
+                    <tbody>
+                        {% for v in top_vehicles %}
+                        <tr>
+                            <td style="font-weight:500">{{ v.name }}</td>
+                            <td>
+                                <div style="display:flex;align-items:center;gap:8px">
+                                    <div style="background:rgba(245,158,11,0.2);height:6px;border-radius:3px;flex:1;max-width:60px">
+                                        <div style="background:#f59e0b;height:6px;border-radius:3px;width:{{ (v.sold_count / top_vehicles[0].sold_count * 100)|int }}%"></div>
+                                    </div>
+                                    {{ v.sold_count }}
+                                </div>
+                            </td>
+                            <td style="color:#10b981">${{ "{:,.0f}".format(v.total_revenue or 0) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state"><i class="bi bi-car-front d-block"></i>No data</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Customers -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-star me-2" style="color:#f59e0b"></i>Top Customers</div>
+            <div class="card-body p-0">
+                {% if top_customers %}
+                <table class="table mb-0">
+                    <thead><tr><th>Customer</th><th>Purchases</th><th>Total Spent</th></tr></thead>
+                    <tbody>
+                        {% for c in top_customers %}
+                        <tr>
+                            <td style="font-weight:500">{{ c.name }}</td>
+                            <td>{{ c.purchases }}</td>
+                            <td style="color:#10b981">${{ "{:,.0f}".format(c.total_spent or 0) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state"><i class="bi bi-people d-block"></i>No data</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Inventory by Make -->
+<div class="card">
+    <div class="card-header"><i class="bi bi-boxes me-2"></i>Inventory by Make</div>
+    <div class="card-body p-0">
+        {% if inv_summary %}
+        <table class="table mb-0">
+            <thead>
+                <tr><th>Make</th><th>Total</th><th>Available</th><th>Sold</th><th>Price Range</th></tr>
+            </thead>
+            <tbody>
+                {% for r in inv_summary %}
+                <tr>
+                    <td style="font-weight:600;color:white">{{ r.make }}</td>
+                    <td>{{ r.total }}</td>
+                    <td><span class="badge-custom badge-available">{{ r.available }}</span></td>
+                    <td><span class="badge-custom badge-sold">{{ r.sold }}</span></td>
+                    <td style="color:var(--text-muted);font-size:13px">
+                        ${{ "{:,.0f}".format(r.min_price) }} — ${{ "{:,.0f}".format(r.max_price) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><i class="bi bi-inbox d-block"></i>No inventory data</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Monthly Chart
+const mMonths = {{ monthly | map(attribute='month') | list | tojson }};
+const mRevenues = {{ monthly | map(attribute='revenue') | list | tojson }};
+const mCounts = {{ monthly | map(attribute='count') | list | tojson }};
+
+const ctx = document.getElementById('monthlyChart').getContext('2d');
+const gradRev = ctx.createLinearGradient(0,0,0,200);
+gradRev.addColorStop(0, 'rgba(245,158,11,0.35)');
+gradRev.addColorStop(1, 'rgba(245,158,11,0)');
+
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: mMonths,
+        datasets: [
+            {
+                label: 'Revenue',
+                data: mRevenues,
+                backgroundColor: 'rgba(245,158,11,0.7)',
+                borderRadius: 6,
+                yAxisID: 'y',
+            },
+            {
+                label: 'Sales Count',
+                data: mCounts,
+                type: 'line',
+                borderColor: '#06b6d4',
+                backgroundColor: 'transparent',
+                borderWidth: 2,
+                pointBackgroundColor: '#06b6d4',
+                pointRadius: 4,
+                tension: 0.4,
+                yAxisID: 'y1',
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { labels: { color: '#94a3b8' } },
+            tooltip: { backgroundColor: '#1e293b', titleColor: '#94a3b8', bodyColor: '#e2e8f0', borderColor: 'rgba(255,255,255,0.1)', borderWidth:1 }
+        },
+        scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b' } },
+            y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', callback: v => '$'+v.toLocaleString() }, position: 'left' },
+            y1: { grid: { display: false }, ticks: { color: '#64748b' }, position: 'right' },
+        }
+    }
+});
+
+// Payment Status
+const ps = {{ payment_summary | tojson }};
+const psLabels = ps.map(p => p.status);
+const psCounts = ps.map(p => p.count);
+const psColors = { paid: '#10b981', pending: '#f59e0b', partial: '#06b6d4' };
+
+new Chart(document.getElementById('paymentChart'), {
+    type: 'doughnut',
+    data: {
+        labels: psLabels,
+        datasets: [{
+            data: psCounts,
+            backgroundColor: psLabels.map(l => psColors[l] || '#64748b'),
+            borderWidth: 2,
+            borderColor: '#1e293b',
+            hoverOffset: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'bottom', labels: { color: '#94a3b8', padding: 12, font: { size: 12 } } },
+            tooltip: { backgroundColor: '#1e293b', borderColor: 'rgba(255,255,255,0.1)', borderWidth:1, titleColor:'#94a3b8', bodyColor:'#e2e8f0' }
+        },
+        cutout: '65%'
+    }
+});
+</script>
+{% endblock %}
